@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural da Chácara</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+<div class="bg-white shadow-xl rounded-2xl p-8 w-96">
+
+    <h1 class="text-2xl font-bold text-center text-green-700">
+        Mural da Chácara
+    </h1>
+
+    <p class="text-center text-gray-500 mt-2 mb-6">
+        Comunidade Morada da Serra
+    </p>
+
+    <form id="loginForm">
+
+        <label class="block mb-2 font-semibold">
+            Informe seu nome
+        </label>
+
+        <input
+            type="text"
+            id="nomeUsuario"
+            class="w-full border rounded-lg p-3 mb-5"
+            placeholder="Digite seu nome"
+            required
+        >
+
+        <button
+            type="submit"
+            class="w-full bg-green-600 text-white rounded-lg p-3 hover:bg-green-700">
+            Entrar no mural
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://icfxrvqsxplywkqwapjq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZzApZJicfDiJVr2vdKQNLA_YA1b0oOJ";
+
+// Mudamos o nome da constante de 'supabase' para 'supabaseClient'
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const form = document.getElementById("loginForm");
+
+alert("Script carregado!");
+alert("Form encontrado!");
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+    
+    // Pega o nome digitado e salva no navegador
+    const nome = document.getElementById("nomeUsuario").value;
+    localStorage.setItem("nomeUsuario", nome);
+
+    window.location.href = "mural.html";
+});
+</script>
+
+
+</body>
+</html>
+

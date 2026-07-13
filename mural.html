@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural da Chácara - Avisos</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <header class="bg-green-600 text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold">Mural da Chácara</h1>
+                <p class="text-xs text-green-100 flex items-center gap-2">
+                    Olá, <span id="nomeExibicao" class="font-semibold">...</span>
+                    <span>•</span>
+                    <button onclick="sairDoMural()" class="hover:underline text-green-200 font-medium">Sair</button>
+                </p>
+            </div>
+            <a href="novo-aviso.html" class="bg-white text-green-700 px-4 py-2 rounded-lg font-medium text-sm hover:bg-green-50 transition-colors">
+                + Novo Aviso
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6">
+        <h2 class="text-lg font-bold text-gray-700 mb-4">Avisos Recentes</h2>
+        <div id="listaAvisos" class="space-y-4">
+            <p class="text-gray-500 italic text-center py-8">A carregar avisos...</p>
+        </div>
+    </main>
+
+<script>
+    const nomeLogado = localStorage.getItem("nomeUsuario") || "Morador";
+    document.getElementById("nomeExibicao").textContent = nomeLogado;
+
+    const SUPABASE_URL = 'https://icfxrvqsxplywkqwapjq.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZzApZJicfDiJVr2vdKQNLA_YA1b0oOJ';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function carregarAvisos() {
+        const listaDiv = document.getElementById("listaAvisos");
+
+        try {
+            const { data: avisos, error } = await supabaseClient
+                .from("avisos")
+                .select("*")
+                .order("id", { ascending: false });
+
+            if (error) throw error;
+
+            if (!avisos || avisos.length === 0) {
+                listaDiv.innerHTML = "<p class='text-gray-500 text-center py-8'>Nenhum aviso publicado.</p>";
+                return;
+            }
+
+            listaDiv.innerHTML = "";
+
+            avisos.forEach(aviso => {
+                const dataOriginal = aviso.criado_em || new Date();
+                const dataFormatada = new Date(dataOriginal).toLocaleDateString("pt-BR");
+                const horarioFormatado = new Date(dataOriginal).toLocaleTimeString("pt-BR", { hour: '2-digit', minute: '2-digit' });
+
+                let badgeCor = "bg-blue-100 text-blue-800";
+                if (aviso.categoria === "Segurança") badgeCor = "bg-red-100 text-red-800";
+                if (aviso.categoria === "Manutenção") badgeCor = "bg-amber-100 text-amber-800";
+
+                // REGRA: Só quem digitou exatamente o mesmo nome consegue ver os botões de editar e excluir
+                const ehDono = aviso.autor && aviso.autor.trim().toLowerCase() === nomeLogado.trim().toLowerCase();
+                
+                // Renderiza os botões de ação caso seja o dono do aviso
+                const botoesAcao = ehDono ? `
+                    <div class="flex items-center gap-2">
+                        <!-- Botão Editar (Lápis) -->
+                        <button onclick="editarAviso(${aviso.id}, '${escapeJS(aviso.conteudo)}')" class="text-blue-500 hover:text-blue-700 p-1 rounded transition-colors" title="Editar aviso">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </button>
+                        <!-- Botão Excluir (Lixeira) -->
+                        <button onclick="deletarAviso(${aviso.id})" class="text-red-500 hover:text-red-700 p-1 rounded transition-colors" title="Excluir aviso">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                ` : '';
+
+                listaDiv.innerHTML += `
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-gray-800">${aviso.titulo}</h3>
+                            <span class="text-xs px-2 py-1 rounded-full ${badgeCor}">
+                                ${aviso.categoria || 'Geral'}
+                            </span>
+                        </div>
+
+                        <p class="text-gray-600 whitespace-pre-wrap">${aviso.conteudo}</p>
+
+                        <div class="flex justify-between items-center text-xs text-gray-400 mt-4 border-t pt-3">
+                            <div>
+                                Publicado por <span class="font-medium text-gray-600">${aviso.autor || 'Anônimo'}</span> em ${dataFormatada} às ${horarioFormatado}
+                            </div>
+                            ${botoesAcao}
+                        </div>
+                    </div>
+                `;
+            });
+
+        } catch (erro) {
+            console.error(erro);
+            listaDiv.innerHTML = "<p class='text-red-500 text-center'>Erro ao carregar os avisos.</p>";
+        }
+    }
+
+    // Nova função para EDITAR o aviso diretamente no Supabase
+    async function editarAviso(id, conteudoAntigo) {
+        const novoConteudo = prompt("Edite o conteúdo do seu aviso:", conteudoAntigo);
+        
+        if (novoConteudo !== null && novoConteudo.trim() !== "") {
+            try {
+                const { error } = await supabaseClient
+                    .from("avisos")
+                    .update({ conteudo: novoConteudo.trim() })
+                    .eq("id", id);
+
+                if (error) throw error;
+
+                alert("Aviso atualizado com sucesso!");
+                carregarAvisos();
+            } catch (erro) {
+                alert("Erro ao atualizar: " + erro.message);
+            }
+        }
+    }
+
+    // Função para DELETAR o aviso do Supabase
+    async function deletarAviso(id) {
+        if (confirm("Tem certeza que deseja excluir este aviso?")) {
+            try {
+                const { error } = await supabaseClient
+                    .from("avisos")
+                    .delete()
+                    .eq("id", id);
+
+                if (error) throw error;
+
+                alert("Aviso excluído!");
+                carregarAvisos(); 
+            } catch (erro) {
+                alert("Erro ao excluir: " + erro.message);
+            }
+        }
+    }
+
+    // Função auxiliar para evitar que quebras de linha quebrem o HTML dinâmico
+    function escapeJS(str) {
+        return str.replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
+    }
+
+    // Inicializa a listagem
+    carregarAvisos();
+
+    function sairDoMural() {
+        localStorage.removeItem("nomeUsuario"); 
+        window.location.href = "index.html";   
+    }
+</script>
+</body>
+</html>
